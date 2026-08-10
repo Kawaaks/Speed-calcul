@@ -1,0 +1,1119 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#09090c">
+  <title>Speed Calc V3</title>
+
+  <style>
+    :root {
+      --bg: #09090c;
+      --card: #15151b;
+      --card2: #1d1d25;
+      --border: #292934;
+      --text: #ffffff;
+      --muted: #8e8e9c;
+      --accent: #706cff;
+      --green: #36d686;
+      --red: #ff5f68;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    body {
+      min-height: 100svh;
+      display: flex;
+      justify-content: center;
+      overscroll-behavior: none;
+      touch-action: manipulation;
+    }
+
+    button { font: inherit; }
+
+    .app {
+      width: min(620px, 100%);
+      min-height: 100svh;
+      padding:
+        max(18px, env(safe-area-inset-top))
+        18px
+        max(22px, env(safe-area-inset-bottom));
+    }
+
+    header {
+      text-align: center;
+      margin: 8px 0 18px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(30px, 8vw, 44px);
+      letter-spacing: -1.8px;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      margin-top: 6px;
+      font-size: 14px;
+    }
+
+    .settings {
+      display: grid;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .duration-buttons {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .duration,
+    .secondary-button {
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      background: var(--card);
+      color: white;
+      padding: 12px 10px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .duration.active {
+      background: white;
+      color: #09090c;
+      border-color: white;
+    }
+
+    .adaptive-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+    }
+
+    .adaptive-text strong {
+      display: block;
+      font-size: 14px;
+    }
+
+    .adaptive-text span {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .switch {
+      width: 48px;
+      height: 28px;
+      border: 0;
+      border-radius: 99px;
+      background: #30303a;
+      padding: 3px;
+      cursor: pointer;
+      transition: .2s;
+    }
+
+    .switch-dot {
+      display: block;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: white;
+      transition: transform .2s;
+    }
+
+    .switch.active { background: var(--accent); }
+    .switch.active .switch-dot { transform: translateX(20px); }
+
+    .start-button {
+      width: 100%;
+      border: 0;
+      border-radius: 15px;
+      background: var(--accent);
+      color: white;
+      padding: 15px;
+      font-size: 18px;
+      font-weight: 900;
+      cursor: pointer;
+      margin-bottom: 9px;
+    }
+
+    .game-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+      margin-bottom: 16px;
+    }
+
+    .game-actions button { min-height: 48px; }
+    .game-actions button:disabled {
+      opacity: 0.35;
+      cursor: default;
+    }
+
+    .start-button:active,
+    .secondary-button:not(:disabled):active {
+      transform: scale(.985);
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .stat {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 10px 5px;
+      text-align: center;
+    }
+
+    .stat-label {
+      display: block;
+      font-size: 10px;
+      color: var(--muted);
+      font-weight: 800;
+      letter-spacing: .5px;
+    }
+
+    .stat-value {
+      display: block;
+      margin-top: 3px;
+      font-size: clamp(19px, 5vw, 25px);
+      font-weight: 900;
+    }
+
+    .game-card {
+      position: relative;
+      overflow: hidden;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 22px 16px 18px;
+      text-align: center;
+    }
+
+    .combo {
+      height: 24px;
+      color: #ffcc66;
+      font-size: 14px;
+      font-weight: 900;
+    }
+
+    .calculation {
+      font-size: clamp(68px, 19vw, 112px);
+      line-height: 1;
+      font-weight: 950;
+      letter-spacing: -5px;
+      margin: 12px 0 15px;
+      user-select: none;
+    }
+
+    .answer-display {
+      min-height: 75px;
+      width: min(210px, 60%);
+      margin: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 17px;
+      background: #0e0e12;
+      border: 2px solid #30303a;
+      font-size: 46px;
+      font-weight: 900;
+      letter-spacing: 1px;
+    }
+
+    .answer-display.placeholder { color: #50505a; }
+
+    .feedback {
+      height: 28px;
+      margin-top: 9px;
+      font-size: 19px;
+      font-weight: 900;
+    }
+
+    .feedback.correct { color: var(--green); }
+    .feedback.wrong { color: var(--red); }
+
+    .keypad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 9px;
+      margin-top: 17px;
+    }
+
+    .key {
+      min-height: 64px;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      background: var(--card2);
+      color: white;
+      font-size: 26px;
+      font-weight: 900;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .key:active {
+      transform: scale(.96);
+      background: #292935;
+    }
+
+    .key-zero { grid-column: 1 / 3; }
+    .key-delete {
+      font-size: 21px;
+      color: #c7c7cf;
+    }
+
+    .keypad.disabled {
+      opacity: 0.35;
+      pointer-events: none;
+    }
+
+    .keyboard-hint {
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 12px;
+    }
+
+    .countdown,
+    .pause-overlay {
+      display: none;
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      background: rgba(9, 9, 12, .94);
+      align-items: center;
+      justify-content: center;
+    }
+
+    .countdown {
+      font-size: clamp(90px, 30vw, 160px);
+      font-weight: 950;
+    }
+
+    .pause-overlay {
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .pause-overlay strong { font-size: 42px; }
+    .pause-overlay span {
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .flash {
+      pointer-events: none;
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      opacity: 0;
+    }
+
+    .flash.correct {
+      background: rgba(54,214,134,.12);
+      animation: flash .16s ease;
+    }
+
+    .flash.wrong {
+      background: rgba(255,95,104,.15);
+      animation: flash .18s ease;
+    }
+
+    @keyframes flash {
+      0% { opacity: 1; }
+      100% { opacity: 0; }
+    }
+
+    .results,
+    .history-box {
+      margin-top: 16px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 18px;
+    }
+
+    .results {
+      display: none;
+      text-align: center;
+    }
+
+    .results h2 {
+      margin: 0 0 5px;
+      font-size: 27px;
+    }
+
+    .big-score {
+      font-size: 56px;
+      font-weight: 950;
+      color: var(--accent);
+      line-height: 1.1;
+    }
+
+    .result-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .result-item {
+      background: #0f0f14;
+      border-radius: 12px;
+      padding: 11px;
+    }
+
+    .result-item small {
+      color: var(--muted);
+      display: block;
+      margin-bottom: 3px;
+    }
+
+    .result-item strong { font-size: 21px; }
+
+    .new-record {
+      color: #ffce69;
+      font-weight: 900;
+      margin-top: 12px;
+      min-height: 20px;
+    }
+
+    .history-box h3 {
+      margin: 0 0 12px;
+      font-size: 17px;
+    }
+
+    .history-list {
+      display: grid;
+      gap: 7px;
+    }
+
+    .history-entry {
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      align-items: center;
+      gap: 9px;
+      padding: 10px 11px;
+      background: #0f0f14;
+      border-radius: 11px;
+      font-size: 13px;
+    }
+
+    .history-entry span { color: var(--muted); }
+    .history-entry strong { font-size: 15px; }
+    .empty-history {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    @media (max-width: 400px) {
+      .app {
+        padding-left: 12px;
+        padding-right: 12px;
+      }
+      .stats { gap: 5px; }
+      .stat {
+        padding-left: 2px;
+        padding-right: 2px;
+      }
+      .key { min-height: 59px; }
+    }
+  </style>
+</head>
+
+<body>
+<div class="app">
+  <header>
+    <h1>⚡ Speed Calc</h1>
+    <div class="subtitle">Deviens automatique sur les additions de 0 à 9.</div>
+  </header>
+
+  <div class="settings">
+    <div class="duration-buttons">
+      <button class="duration active" data-time="60">1 min</button>
+      <button class="duration" data-time="120">2 min</button>
+      <button class="duration" data-time="300">5 min</button>
+    </div>
+
+    <div class="adaptive-row">
+      <div class="adaptive-text">
+        <strong>🧠 Entraînement adaptatif</strong>
+        <span>Montre plus souvent tes calculs difficiles.</span>
+      </div>
+
+      <button id="adaptiveToggle" class="switch active" aria-label="Mode adaptatif">
+        <span class="switch-dot"></span>
+      </button>
+    </div>
+  </div>
+
+  <button id="start" class="start-button">Commencer</button>
+
+  <div class="game-actions">
+    <button id="pauseButton" class="secondary-button" disabled>⏸ Pause</button>
+    <button id="restartButton" class="secondary-button">↻ Recommencer</button>
+  </div>
+
+  <div class="stats">
+    <div class="stat">
+      <span class="stat-label">TEMPS</span>
+      <span class="stat-value" id="timer">1:00</span>
+    </div>
+    <div class="stat">
+      <span class="stat-label">SCORE</span>
+      <span class="stat-value" id="score">0</span>
+    </div>
+    <div class="stat">
+      <span class="stat-label">COMBO</span>
+      <span class="stat-value" id="combo">0</span>
+    </div>
+    <div class="stat">
+      <span class="stat-label">ERREURS</span>
+      <span class="stat-value" id="errors">0</span>
+    </div>
+  </div>
+
+  <main class="game-card">
+    <div id="countdown" class="countdown">3</div>
+
+    <div id="pauseOverlay" class="pause-overlay">
+      <strong>⏸ Pause</strong>
+      <span>Le chrono est arrêté.</span>
+    </div>
+
+    <div id="comboMessage" class="combo"></div>
+
+    <div class="calculation">
+      <span id="a">?</span>
+      <span>+</span>
+      <span id="b">?</span>
+    </div>
+
+    <div id="answerDisplay" class="answer-display placeholder">?</div>
+    <div id="feedback" class="feedback"></div>
+
+    <div id="keypad" class="keypad">
+      <button class="key" data-key="1">1</button>
+      <button class="key" data-key="2">2</button>
+      <button class="key" data-key="3">3</button>
+      <button class="key" data-key="4">4</button>
+      <button class="key" data-key="5">5</button>
+      <button class="key" data-key="6">6</button>
+      <button class="key" data-key="7">7</button>
+      <button class="key" data-key="8">8</button>
+      <button class="key" data-key="9">9</button>
+      <button class="key key-zero" data-key="0">0</button>
+      <button class="key key-delete" data-key="delete">⌫</button>
+    </div>
+
+    <div class="keyboard-hint">PC/Mac : chiffres 0–9 • Espace = pause</div>
+  </main>
+
+  <section id="results" class="results">
+    <h2>Partie terminée</h2>
+    <div class="big-score" id="finalScore">0</div>
+    <div>bonnes réponses</div>
+
+    <div class="result-grid">
+      <div class="result-item">
+        <small>Précision</small>
+        <strong id="accuracy">0%</strong>
+      </div>
+      <div class="result-item">
+        <small>Calculs / min</small>
+        <strong id="speed">0</strong>
+      </div>
+      <div class="result-item">
+        <small>Meilleur combo</small>
+        <strong id="bestCombo">0</strong>
+      </div>
+      <div class="result-item">
+        <small>Record</small>
+        <strong id="record">0</strong>
+      </div>
+    </div>
+
+    <div id="newRecord" class="new-record"></div>
+  </section>
+
+  <section class="history-box">
+    <h3>📈 Dernières parties</h3>
+    <div id="history" class="history-list"></div>
+  </section>
+</div>
+
+<div id="flash" class="flash"></div>
+
+<script>
+const aElement = document.getElementById("a");
+const bElement = document.getElementById("b");
+const answerDisplay = document.getElementById("answerDisplay");
+const timerElement = document.getElementById("timer");
+const scoreElement = document.getElementById("score");
+const comboElement = document.getElementById("combo");
+const errorsElement = document.getElementById("errors");
+const comboMessage = document.getElementById("comboMessage");
+const feedbackElement = document.getElementById("feedback");
+const startButton = document.getElementById("start");
+const pauseButton = document.getElementById("pauseButton");
+const restartButton = document.getElementById("restartButton");
+const countdownElement = document.getElementById("countdown");
+const pauseOverlay = document.getElementById("pauseOverlay");
+const keypadElement = document.getElementById("keypad");
+const resultsElement = document.getElementById("results");
+const finalScoreElement = document.getElementById("finalScore");
+const accuracyElement = document.getElementById("accuracy");
+const speedElement = document.getElementById("speed");
+const bestComboElement = document.getElementById("bestCombo");
+const recordElement = document.getElementById("record");
+const newRecordElement = document.getElementById("newRecord");
+const historyElement = document.getElementById("history");
+const flashElement = document.getElementById("flash");
+const adaptiveToggle = document.getElementById("adaptiveToggle");
+const durationButtons = document.querySelectorAll(".duration");
+const keypadButtons = document.querySelectorAll(".key");
+
+let selectedDuration = 60;
+let remainingTime = 60;
+let gameRunning = false;
+let gamePaused = false;
+let countdownRunning = false;
+let timerInterval = null;
+let score = 0;
+let errors = 0;
+let combo = 0;
+let bestCombo = 0;
+let currentA = 0;
+let currentB = 0;
+let correctAnswer = 0;
+let typedAnswer = "";
+let questionStartTime = 0;
+let adaptiveMode = true;
+let calculationStats = loadJSON("speedCalcStats", {});
+
+function loadJSON(key, fallback) {
+  try {
+    const stored = localStorage.getItem(key);
+    return stored ? JSON.parse(stored) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function saveJSON(key, value) {
+  localStorage.setItem(key, JSON.stringify(value));
+}
+
+durationButtons.forEach(button => {
+  button.addEventListener("click", () => {
+    if (gameRunning || countdownRunning) return;
+    selectDuration(Number(button.dataset.time));
+  });
+});
+
+function selectDuration(seconds) {
+  selectedDuration = seconds;
+  remainingTime = seconds;
+
+  durationButtons.forEach(button => {
+    button.classList.toggle(
+      "active",
+      Number(button.dataset.time) === seconds
+    );
+  });
+
+  updateTimer();
+}
+
+adaptiveToggle.addEventListener("click", () => {
+  adaptiveMode = !adaptiveMode;
+  adaptiveToggle.classList.toggle("active", adaptiveMode);
+});
+
+function calculationKey(a, b) {
+  const small = Math.min(a, b);
+  const large = Math.max(a, b);
+  return small + "+" + large;
+}
+
+function getDifficultyWeight(a, b) {
+  if (!adaptiveMode) return 1;
+
+  const key = calculationKey(a, b);
+  const stat = calculationStats[key];
+
+  if (!stat) return 1.4;
+
+  const attempts = stat.attempts || 0;
+  const errorsCount = stat.errors || 0;
+  const avgTime = attempts > 0 ? (stat.totalTime || 0) / attempts : 0;
+  const errorRate = attempts > 0 ? errorsCount / attempts : 0;
+  const slowness = Math.min(avgTime / 2500, 1.5);
+
+  return 1 + errorRate * 5 + slowness;
+}
+
+function chooseAdaptiveCalculation() {
+  const possibilities = [];
+  let totalWeight = 0;
+
+  for (let a = 0; a <= 9; a++) {
+    for (let b = 0; b <= 9; b++) {
+      const weight = getDifficultyWeight(a, b);
+      possibilities.push({ a, b, weight });
+      totalWeight += weight;
+    }
+  }
+
+  let random = Math.random() * totalWeight;
+
+  for (const calc of possibilities) {
+    random -= calc.weight;
+    if (random <= 0) return calc;
+  }
+
+  return possibilities[possibilities.length - 1];
+}
+
+function newCalculation() {
+  const calculation = chooseAdaptiveCalculation();
+
+  currentA = calculation.a;
+  currentB = calculation.b;
+
+  if (Math.random() < 0.5) {
+    [currentA, currentB] = [currentB, currentA];
+  }
+
+  correctAnswer = currentA + currentB;
+  aElement.textContent = currentA;
+  bElement.textContent = currentB;
+  typedAnswer = "";
+  updateAnswerDisplay();
+  questionStartTime = performance.now();
+}
+
+function updateAnswerDisplay() {
+  if (typedAnswer === "") {
+    answerDisplay.textContent = "?";
+    answerDisplay.classList.add("placeholder");
+  } else {
+    answerDisplay.textContent = typedAnswer;
+    answerDisplay.classList.remove("placeholder");
+  }
+}
+
+keypadButtons.forEach(button => {
+  button.addEventListener("pointerdown", event => {
+    event.preventDefault();
+    handleKey(button.dataset.key);
+  });
+});
+
+document.addEventListener("keydown", event => {
+  if (event.code === "Space" && gameRunning) {
+    event.preventDefault();
+    togglePause();
+    return;
+  }
+
+  if (!gameRunning && !countdownRunning) {
+    if (event.key === "1" || event.key === "2" || event.key === "5") {
+      const map = { "1": 60, "2": 120, "5": 300 };
+      selectDuration(map[event.key]);
+      return;
+    }
+
+    if (event.code === "Space" || event.key === "Enter") {
+      event.preventDefault();
+      startGame();
+      return;
+    }
+  }
+
+  if (!gameRunning || gamePaused) return;
+
+  if (/^[0-9]$/.test(event.key)) {
+    event.preventDefault();
+    handleKey(event.key);
+    return;
+  }
+
+  if (event.key === "Backspace" || event.key === "Delete") {
+    event.preventDefault();
+    handleKey("delete");
+  }
+});
+
+function handleKey(key) {
+  if (!gameRunning || gamePaused) return;
+
+  if (key === "delete") {
+    typedAnswer = typedAnswer.slice(0, -1);
+    updateAnswerDisplay();
+    return;
+  }
+
+  if (!/^[0-9]$/.test(key)) return;
+  if (typedAnswer.length >= 2) return;
+
+  typedAnswer += key;
+  updateAnswerDisplay();
+  evaluateTypedAnswer();
+}
+
+function evaluateTypedAnswer() {
+  const correctString = String(correctAnswer);
+
+  if (correctString.startsWith(typedAnswer)) {
+    if (typedAnswer === correctString) {
+      registerCorrectAnswer();
+    }
+    return;
+  }
+
+  registerWrongAnswer();
+}
+
+function registerCorrectAnswer() {
+  const responseTime = performance.now() - questionStartTime;
+
+  updateCalculationStats(false, responseTime);
+
+  score++;
+  combo++;
+
+  if (combo > bestCombo) bestCombo = combo;
+
+  scoreElement.textContent = score;
+  comboElement.textContent = combo;
+
+  feedbackElement.textContent = "✓";
+  feedbackElement.className = "feedback correct";
+
+  comboMessage.textContent = combo >= 10 ? "🔥 x" + combo : "";
+
+  showFlash("correct");
+  newCalculation();
+}
+
+function registerWrongAnswer() {
+  const responseTime = performance.now() - questionStartTime;
+
+  updateCalculationStats(true, responseTime);
+
+  errors++;
+  combo = 0;
+
+  errorsElement.textContent = errors;
+  comboElement.textContent = combo;
+  comboMessage.textContent = "";
+
+  feedbackElement.textContent = "✕";
+  feedbackElement.className = "feedback wrong";
+
+  showFlash("wrong");
+  newCalculation();
+}
+
+function updateCalculationStats(isError, responseTime) {
+  const key = calculationKey(currentA, currentB);
+
+  if (!calculationStats[key]) {
+    calculationStats[key] = {
+      attempts: 0,
+      errors: 0,
+      totalTime: 0
+    };
+  }
+
+  calculationStats[key].attempts++;
+  calculationStats[key].totalTime += responseTime;
+
+  if (isError) calculationStats[key].errors++;
+
+  saveJSON("speedCalcStats", calculationStats);
+}
+
+function showFlash(type) {
+  flashElement.className = "flash " + type;
+  void flashElement.offsetWidth;
+
+  setTimeout(() => {
+    flashElement.className = "flash";
+  }, 180);
+}
+
+function updateTimer() {
+  const minutes = Math.floor(remainingTime / 60);
+  const seconds = remainingTime % 60;
+
+  timerElement.textContent =
+    minutes + ":" + String(seconds).padStart(2, "0");
+}
+
+function startTimer() {
+  clearInterval(timerInterval);
+
+  timerInterval = setInterval(() => {
+    if (!gameRunning || gamePaused) return;
+
+    remainingTime--;
+    updateTimer();
+
+    if (remainingTime <= 0) {
+      endGame();
+    }
+  }, 1000);
+}
+
+startButton.addEventListener("click", startGame);
+
+async function startGame() {
+  if (gameRunning || countdownRunning) return;
+
+  clearInterval(timerInterval);
+
+  score = 0;
+  errors = 0;
+  combo = 0;
+  bestCombo = 0;
+  remainingTime = selectedDuration;
+  gamePaused = false;
+
+  scoreElement.textContent = "0";
+  comboElement.textContent = "0";
+  errorsElement.textContent = "0";
+
+  feedbackElement.textContent = "";
+  comboMessage.textContent = "";
+
+  pauseOverlay.style.display = "none";
+  keypadElement.classList.remove("disabled");
+  resultsElement.style.display = "none";
+
+  updateTimer();
+
+  countdownRunning = true;
+  countdownElement.style.display = "flex";
+  startButton.textContent = "Prépare-toi…";
+
+  for (const value of ["3", "2", "1", "GO"]) {
+    countdownElement.textContent = value;
+    await wait(value === "GO" ? 400 : 650);
+
+    if (!countdownRunning) return;
+  }
+
+  countdownElement.style.display = "none";
+  countdownRunning = false;
+  gameRunning = true;
+
+  startButton.textContent = "Partie en cours…";
+  pauseButton.disabled = false;
+  pauseButton.textContent = "⏸ Pause";
+
+  newCalculation();
+  startTimer();
+}
+
+function wait(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+pauseButton.addEventListener("click", togglePause);
+
+function togglePause() {
+  if (!gameRunning) return;
+
+  gamePaused = !gamePaused;
+
+  if (gamePaused) {
+    pauseButton.textContent = "▶ Reprendre";
+    pauseOverlay.style.display = "flex";
+    keypadElement.classList.add("disabled");
+
+    typedAnswer = "";
+    updateAnswerDisplay();
+  } else {
+    pauseButton.textContent = "⏸ Pause";
+    pauseOverlay.style.display = "none";
+    keypadElement.classList.remove("disabled");
+
+    feedbackElement.textContent = "";
+    newCalculation();
+  }
+}
+
+restartButton.addEventListener("click", restartGame);
+
+function restartGame() {
+  clearInterval(timerInterval);
+
+  gameRunning = false;
+  gamePaused = false;
+  countdownRunning = false;
+
+  remainingTime = selectedDuration;
+  score = 0;
+  errors = 0;
+  combo = 0;
+  bestCombo = 0;
+  typedAnswer = "";
+
+  scoreElement.textContent = "0";
+  errorsElement.textContent = "0";
+  comboElement.textContent = "0";
+
+  feedbackElement.textContent = "";
+  feedbackElement.className = "feedback";
+  comboMessage.textContent = "";
+
+  pauseButton.disabled = true;
+  pauseButton.textContent = "⏸ Pause";
+  startButton.textContent = "Commencer";
+
+  countdownElement.style.display = "none";
+  pauseOverlay.style.display = "none";
+  keypadElement.classList.remove("disabled");
+  resultsElement.style.display = "none";
+
+  aElement.textContent = "?";
+  bElement.textContent = "?";
+
+  updateAnswerDisplay();
+  updateTimer();
+}
+
+function endGame() {
+  if (!gameRunning) return;
+
+  clearInterval(timerInterval);
+
+  gameRunning = false;
+  gamePaused = false;
+  remainingTime = 0;
+
+  updateTimer();
+
+  pauseButton.disabled = true;
+  pauseButton.textContent = "⏸ Pause";
+  pauseOverlay.style.display = "none";
+  keypadElement.classList.add("disabled");
+
+  aElement.textContent = "—";
+  bElement.textContent = "—";
+
+  typedAnswer = "";
+  updateAnswerDisplay();
+
+  startButton.textContent = "Rejouer";
+
+  const totalAttempts = score + errors;
+  const accuracy =
+    totalAttempts === 0
+      ? 0
+      : Math.round(score / totalAttempts * 100);
+
+  const minutes = selectedDuration / 60;
+  const calculationsPerMinute = Math.round(score / minutes);
+
+  const recordKey = "speedCalcRecord_" + selectedDuration;
+  const oldRecord = Number(localStorage.getItem(recordKey)) || 0;
+  const isNewRecord = score > oldRecord;
+  const record = Math.max(score, oldRecord);
+
+  localStorage.setItem(recordKey, record);
+
+  finalScoreElement.textContent = score;
+  accuracyElement.textContent = accuracy + "%";
+  speedElement.textContent = calculationsPerMinute;
+  bestComboElement.textContent = bestCombo;
+  recordElement.textContent = record;
+
+  newRecordElement.textContent =
+    isNewRecord ? "🏆 Nouveau record !" : "";
+
+  resultsElement.style.display = "block";
+
+  saveGameHistory({
+    date: Date.now(),
+    duration: selectedDuration,
+    score,
+    errors,
+    accuracy,
+    speed: calculationsPerMinute,
+    bestCombo
+  });
+
+  renderHistory();
+}
+
+function saveGameHistory(game) {
+  const history = loadJSON("speedCalcHistory", []);
+  history.unshift(game);
+  saveJSON("speedCalcHistory", history.slice(0, 20));
+}
+
+function renderHistory() {
+  const history = loadJSON("speedCalcHistory", []);
+  historyElement.innerHTML = "";
+
+  if (history.length === 0) {
+    historyElement.innerHTML = `
+      <div class="empty-history">
+        Aucune partie pour l'instant.
+      </div>
+    `;
+    return;
+  }
+
+  history.slice(0, 8).forEach(game => {
+    const row = document.createElement("div");
+    row.className = "history-entry";
+
+    row.innerHTML = `
+      <span>${formatDuration(game.duration)}</span>
+      <strong>${game.score} pts</strong>
+      <span>${game.accuracy}%</span>
+    `;
+
+    historyElement.appendChild(row);
+  });
+}
+
+function formatDuration(seconds) {
+  if (seconds === 60) return "1 min";
+  if (seconds === 120) return "2 min";
+  if (seconds === 300) return "5 min";
+  return seconds + " s";
+}
+
+updateTimer();
+renderHistory();
+</script>
+</body>
+</html>
